@@ -30,33 +30,50 @@ pub fn main() !void {
 
 /// 演示help函数的使用方式
 fn demonstrateHelpFunction(params: []const clap.Param(clap.Help)) !void {
-    // 使用标准输出作为写入器
-    const stdout = io.getStdOut().writer();
+    // 使用标准输出文件并创建带缓冲的写入器
+    const file: fs.File = .stdout();
 
-    try stdout.writeAll("=== help函数演示 ===\n\n");
-    try stdout.writeAll("help函数需要手动创建写入器，适合需要精细控制输出的场景\n\n");
+    var buf: [1024]u8 = undefined;
+    var bw = file.writer(&buf);
+    const w = &bw.interface;
+
+    try w.writeAll("=== help函数演示 ===\n\n");
+    try w.writeAll("help函数需要手动创建写入器，适合需要精细控制输出的场景\n\n");
 
     // 演示不同的HelpOptions配置
-    try demonstrateDefaultOptions(stdout, params);
-    try stdout.writeAll("\n" ++ "=" * 60 ++ "\n\n");
-    try demonstrateCustomOptions(stdout, params);
+    try demonstrateDefaultOptions(w, params);
+    try w.writeAll("\n");
+    try w.splatByteAll('=', 60);
+    try w.writeAll("\n\n");
+    try demonstrateCustomOptions(w, params);
+
+    try w.flush();
 }
 
 /// 演示helpToFile函数的使用方式
 fn demonstrateHelpToFileFunction(params: []const clap.Param(clap.Help)) !void {
-    const stdout = io.getStdOut();
+    // 直接使用标准输出文件
+    const file: fs.File = .stdout();
 
-    try stdout.writer().writeAll("\n=== helpToFile函数演示 ===\n\n");
-    try stdout.writer().writeAll("helpToFile函数直接接受文件参数，使用更简单\n\n");
+    var buf: [1024]u8 = undefined;
+    var bw = file.writer(&buf);
+    const w = &bw.interface;
+
+    try w.writeAll("\n=== helpToFile函数演示 ===\n\n");
+    try w.writeAll("helpToFile函数直接接受文件参数，使用更简单\n\n");
 
     // 演示helpToFile函数的使用
-    try demonstrateHelpToFileDefault(stdout, params);
-    try stdout.writer().writeAll("\n" ++ "=" * 60 ++ "\n\n");
-    try demonstrateHelpToFileCustom(stdout, params);
+    try demonstrateHelpToFileDefault(file, params);
+    try w.writeAll("\n");
+    try w.splatByteAll('=', 60);
+    try w.writeAll("\n\n");
+    try demonstrateHelpToFileCustom(file, params);
+
+    try w.flush();
 }
 
 /// 演示默认选项配置下的帮助输出
-fn demonstrateDefaultOptions(writer: anytype, params: []const clap.Param(clap.Help)) !void {
+fn demonstrateDefaultOptions(writer: *std.Io.Writer, params: []const clap.Param(clap.Help)) !void {
     try writer.writeAll("=== 默认配置的帮助输出 ===\n\n");
 
     // 使用默认选项
@@ -66,7 +83,7 @@ fn demonstrateDefaultOptions(writer: anytype, params: []const clap.Param(clap.He
 }
 
 /// 演示自定义选项配置下的帮助输出
-fn demonstrateCustomOptions(writer: anytype, params: []const clap.Param(clap.Help)) !void {
+fn demonstrateCustomOptions(writer: *std.Io.Writer, params: []const clap.Param(clap.Help)) !void {
     try writer.writeAll("=== 自定义配置的帮助输出 ===\n\n");
 
     // 自定义选项配置
@@ -84,16 +101,26 @@ fn demonstrateCustomOptions(writer: anytype, params: []const clap.Param(clap.Hel
 
 /// 演示helpToFile函数的默认配置使用
 fn demonstrateHelpToFileDefault(file: fs.File, params: []const clap.Param(clap.Help)) !void {
-    try file.writer().writeAll("=== helpToFile默认配置 ===\n\n");
+    var buf: [1024]u8 = undefined;
+    var bw = file.writer(&buf);
+    const w = &bw.interface;
+
+    try w.writeAll("=== helpToFile默认配置 ===\n\n");
 
     // 使用默认选项调用helpToFile函数
     const default_opt = clap.HelpOptions{};
     try clap.helpToFile(file, clap.Help, params, default_opt);
+
+    try w.flush();
 }
 
 /// 演示helpToFile函数的自定义配置使用
 fn demonstrateHelpToFileCustom(file: fs.File, params: []const clap.Param(clap.Help)) !void {
-    try file.writer().writeAll("=== helpToFile自定义配置 ===\n\n");
+    var buf: [1024]u8 = undefined;
+    var bw = file.writer(&buf);
+    const w = &bw.interface;
+
+    try w.writeAll("=== helpToFile自定义配置 ===\n\n");
 
     // 自定义选项配置
     const custom_opt = clap.HelpOptions{
@@ -106,4 +133,6 @@ fn demonstrateHelpToFileCustom(file: fs.File, params: []const clap.Param(clap.He
     };
 
     try clap.helpToFile(file, clap.Help, params, custom_opt);
+
+    try w.flush();
 }
