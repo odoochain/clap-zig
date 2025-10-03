@@ -1,6 +1,5 @@
 const clap = @import("clap");
 const std = @import("std");
-const io = std.io;
 const fs = std.fs;
 
 /// 示例：展示如何使用clap.help和clap.helpToFile函数生成命令行帮助信息
